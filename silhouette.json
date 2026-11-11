@@ -1,0 +1,11 @@
+{
+ "about": "The bridge's silhouette (tools/silhouette.py): the user's outline only, a mask per frame, 255 inside; shown beatShift beats on from the bridge's own time.",
+ "take": 3,
+ "start": 100.5,
+ "fps": 30,
+ "frames": 638,
+ "cols": 16,
+ "w": 192,
+ "h": 108,
+ "beatShift": 8
+}

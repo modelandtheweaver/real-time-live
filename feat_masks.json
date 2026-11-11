@@ -1,0 +1,221 @@
+{
+ "masks": [
+  22572,
+  16412,
+  21516,
+  23852,
+  22828,
+  22764,
+  23084,
+  18444,
+  16384,
+  22540,
+  20492,
+  20508,
+  88108,
+  219180,
+  219148
+ ],
+ "first": [
+  0,
+  13.317,
+  13.95,
+  13.967,
+  14.0,
+  14.433,
+  14.733,
+  14.867,
+  15.15,
+  53.283,
+  75.55,
+  75.75,
+  119.817,
+  125.283,
+  127.1
+ ],
+ "pipelines": {
+  "22572": [
+   "dropLeafRest",
+   "dropLeafWalls",
+   "dropOrbs",
+   "realLandFill",
+   "realLeafRest",
+   "realLeafWalls",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "16412": [
+   "realLandFill",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "21516": [
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "23852": [
+   "realLeafRest",
+   "realLeafWalls",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "22828": [
+   "realLandFill",
+   "realLeafRest",
+   "realLeafWalls",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "22764": [
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "23084": [
+   "realLeafRest",
+   "realLeafWalls",
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "18444": [
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "16384": [
+   "realLandFill",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realShadeTop",
+   "realShadeWalls",
+   "realTileGround"
+  ],
+  "22540": [
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "20492": [
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "20508": [
+   "realLandFill",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "88108": [
+   "dropLeafRest",
+   "dropLeafWalls",
+   "dropOrbs",
+   "realLeafRest",
+   "realLeafWalls",
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "219180": [
+   "realLandFill",
+   "realLeafRest",
+   "realLeafWalls",
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ],
+  "219148": [
+   "realLandFill",
+   "realMirror",
+   "realModelLight",
+   "realShadeGlass",
+   "realShadeTop",
+   "realShadeWallsRest",
+   "realTileGround"
+  ]
+ },
+ "lean": {
+  "mask": 221180,
+  "pipelines": [
+   "dropLeafRest",
+   "dropLeafWalls",
+   "dropOrbs",
+   "realLandFill",
+   "realLeafRest",
+   "realLeafWalls",
+   "realLight",
+   "realMirror",
+   "realModelLight",
+   "realPrimary",
+   "realShadeGlass",
+   "realShadeOrbs",
+   "realShadeTop",
+   "realShadeWalls",
+   "realShadeWallsRest",
+   "realTileGround"
+  ]
+ }
+}

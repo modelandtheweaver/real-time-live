@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Time</title>
+<meta name="description" content="Real Time by Model & the Weaver: a music video drawn live in the browser on the GPU, with WebGPU.">
+<!-- the card for links to the live page (card.jpg: the take's frame at 0:08.25, the video's thumbnail, at 1200 x 630) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Real Time">
+<meta property="og:description" content="Real Time by Model & the Weaver: a music video drawn live in the browser on the GPU, with WebGPU.">
+<meta property="og:url" content="https://modelandtheweaver.github.io/real-time-live/">
+<meta property="og:image" content="https://modelandtheweaver.github.io/real-time-live/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="REAL/TIME spelt in glowing drops over a neon city street, under a VCR's PAUSE at 0:01:59">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #9f9; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  #hud { position: fixed; left: 12px; top: 10px; font: 13px/1.4 ui-monospace, monospace; white-space: pre;
+         text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+  #start { position: fixed; inset: 0; display: grid; place-items: center; font: 16px ui-monospace, monospace;
+           color: #cfc; cursor: pointer; background: #000; }
+  /* where the film can't be drawn here: the page says so, with the film as recorded (main.js's elsewhere) */
+  #elsewhere { position: fixed; inset: 0; overflow-y: auto; background: #000; color: #cfc;
+               font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  #elsewhere[hidden] { display: none; }
+  #elsewhere main { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px; }
+  #elsewhere h1 { font-size: 22px; font-weight: normal; color: #efe; margin: 0 0 4px; }
+  #elsewhere .by { color: #8a8; margin: 0 0 28px; }
+  #elsewhere .why { color: #fc9; }
+  #elsewhere .film { position: relative; aspect-ratio: 16 / 9; background: #111; margin: 20px 0; }
+  #elsewhere iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #elsewhere a { color: #9cf; }
+  #elsewhere code { color: #efe; white-space: nowrap; }
+  /* the scrubber (review.js): the sections, the sung words, the playhead, the time and the line; the buttons, the keys */
+  #scrub { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; background: rgba(0, 0, 0, 0.72);
+           font: 12px/1 ui-monospace, monospace; color: #cdd; transition: opacity 0.4s; user-select: none; cursor: pointer; }
+  #scrub.hidden { opacity: 0; pointer-events: none; }
+  #scrub .sec { position: absolute; top: 8px; height: 20px; border-left: 1px solid #456; padding: 4px 0 0 5px;
+                box-sizing: border-box; overflow: hidden; white-space: nowrap; color: #9ab; }
+  #scrub .sec:nth-child(odd) { background: rgba(80, 110, 140, 0.18); }
+  #scrub .word { position: absolute; top: 32px; width: 1px; height: 8px; background: #6c8; opacity: 0.8; }
+  #scrub .head { position: absolute; top: 4px; bottom: 4px; width: 2px; background: #fff; box-shadow: 0 0 4px #fff; }
+  #scrub .time { position: absolute; left: 36px; bottom: 7px; color: #fff; white-space: nowrap; overflow: hidden;
+                 text-overflow: ellipsis; max-width: calc(100% - 520px); }
+  #scrub .keys { position: absolute; right: 40px; bottom: 7px; color: #789; white-space: nowrap; }
+  #scrub button { position: absolute; bottom: 3px; width: 22px; height: 20px; padding: 2px 3px; border: 0; background: none;
+                  color: #fff; cursor: pointer; opacity: 0.85; }
+  #scrub button:hover { opacity: 1; }
+  #scrub button.play { left: 8px; }
+  #scrub button.full { right: 10px; }
+  #scrub svg { width: 16px; height: 16px; display: block; fill: currentColor; }
+  #scrub svg.full { fill: none; stroke: currentColor; stroke-width: 1.8; }
+  #scrub .tip { position: absolute; bottom: 70px; padding: 5px 8px; background: rgba(0, 0, 0, 0.85); color: #fff;
+                white-space: nowrap; transform: translateX(-50%); display: none; pointer-events: none; }
+  @media (max-width: 900px) { #scrub .keys { display: none; } #scrub .time { max-width: calc(100% - 80px); } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="start">loading</div>
+<div id="elsewhere" hidden>
+  <main>
+    <h1>Real Time</h1>
+    <p class="by">Model &amp; the Weaver</p>
+    <p>This film is drawn live by your graphics card, as you watch, through WebGPU. It can't be drawn here:
+      <span class="why"></span></p>
+    <p>Here it is as it was recorded live, in one take, on one laptop:</p>
+    <div class="film"><iframe data-src="https://www.youtube-nocookie.com/embed/4xnbwBmVZJU" title="Real Time, recorded live"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <p>To see it drawn live, open this page in a browser with WebGPU: Chrome or Edge on Windows, macOS, ChromeOS or
+      Android, Safari 26 on a Mac, iPhone or iPad, or Firefox on Windows. On Linux, Chrome has WebGPU behind a switch:
+      start it with <code>--enable-unsafe-webgpu</code> <code>--enable-features=Vulkan</code>.</p>
+  </main>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

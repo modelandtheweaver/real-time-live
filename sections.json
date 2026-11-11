@@ -1,0 +1,14 @@
+[
+ {"name": "Intro", "start": 0.0, "end": 17.1},
+ {"name": "Verse 1", "start": 17.1, "end": 30.04},
+ {"name": "Hook 1", "start": 30.04, "end": 46.47},
+ {"name": "Verse 2", "start": 46.47, "end": 59.48},
+ {"name": "Hook 2", "start": 59.48, "end": 75.39},
+ {"name": "Verse 3", "start": 75.39, "end": 88.87},
+ {"name": "Bridge", "start": 88.87, "end": 104.62},
+ {"name": "Build", "start": 104.62, "end": 119.82},
+ {"name": "Drop", "start": 119.82, "end": 132.38},
+ {"name": "Final Hook 1", "start": 132.38, "end": 152.53},
+ {"name": "Final Hook 2", "start": 152.53, "end": 170.68},
+ {"name": "Outro", "start": 170.68, "end": 180.0}
+]
