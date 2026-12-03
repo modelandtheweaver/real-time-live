@@ -40,29 +40,52 @@ const still = params.has('still') ? Number(params.get('still')) : null;
 const loop = params.get('loop')?.split('-').map(Number);
 // (the song's clock: Web Audio, which plays once the page has had a key or a click)
 const actx = new AudioContext({ latencyHint: 'playback' });
+let gone = false;   // (the film given up for the recording: elsewhere, below)
 // Full screen as the film's sent on its way (browsers allow it only from a key or a click), unless the window fills the
 // screen already
 function fill() {
   if (document.fullscreenElement || (innerWidth >= screen.width && innerHeight >= screen.height)) return;
   document.documentElement.requestFullscreen?.().catch(() => {});
 }
+// On a phone the choice comes first, before anything is compiled: the film takes minutes to start there and plays
+// slowly, so the recording is offered beside it (live=1 in the address goes straight to the film). Choosing to run it
+// live is the viewer's gesture too, so the loading screen begins at once.
+const phone = navigator.userAgentData?.mobile ??
+  (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)));
+const fromStart = navigator.gpu && !params.has('capture') && still === null && !params.has('t') && !loop;
+const choice = fromStart && phone && !params.has('live') ? await new Promise(resolve => {
+  const el = document.getElementById('choice');
+  start.hidden = true;
+  el.hidden = false;
+  el.querySelector('.live').addEventListener('click', () => { actx.resume(); fill(); el.remove(); start.hidden = false; resolve('live'); });
+  el.querySelector('.film').addEventListener('click', () => { el.remove(); resolve('recording'); });
+}) : null;
 // the loading screen, when the film plays from its start (a moment, t= or loop=, goes straight to it)
-const loader = !navigator.gpu || params.has('capture') || still !== null || params.has('t') || loop ? null : createLoading({
+const loader = !fromStart || choice === 'recording' ? null : createLoading({
   onSend: () => { actx.resume(); fill(); },
+  begun: choice === 'live',
   typist: !params.has('type'),
 });
+if (choice === 'recording') { elsewhere(null, true); await new Promise(() => {}); }   // (and nothing more is made)
 if (loader) start.remove();
 
 // Where the film can't be drawn here (no WebGPU, no graphics card for it, the GPU lost), the page says so plainly, with the
-// film as it was recorded (index.html's #elsewhere; the video is asked for only then).
-function elsewhere(why) {
+// film as it was recorded (index.html's #elsewhere; the video is asked for only then). Or where the viewer chose the
+// recording (chosen: on a phone, or when the frames couldn't keep up), with the way back to running it live. Either
+// way the song stops with the film, so it doesn't play on under the recording.
+function elsewhere(why, chosen = false) {
   const el = document.getElementById('elsewhere');
   if (!el || !el.hidden) return;
-  el.querySelector('.why').textContent = why;
+  gone = true;
+  actx.close().catch(() => {});
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (chosen) el.classList.add('chosen');
+  else el.querySelector('.why').textContent = why;
   const film = el.querySelector('iframe');
   film.src = film.dataset.src;
   loader?.remove();
   start.remove();
+  document.getElementById('slow')?.remove();
   el.hidden = false;
 }
 function fail(msg, why = msg) { if (loader) loader.fail(msg); else start.textContent = msg; elsewhere(why); throw new Error(msg); }
@@ -241,12 +264,26 @@ function fit() {
 // the film. Not judged while paused, in full size or a size the address set, nor in the two seconds after the film
 // starts, a seek or a step (pipelines still being made, the textures that follow the canvas made again), nor in a second
 // with a hang in it (a frame over a quarter of a second: a seek, a hidden tab).
-const STEPS = [1, 5 / 6, 2 / 3], LATE = 1000 / 48;
+// And where even the smallest size can't keep up (SLOW_FOR seconds in a row under SLOW frames a second), the recording is
+// offered once, quietly, at the top of the screen, the film playing on.
+const STEPS = [1, 5 / 6, 2 / 3], LATE = 1000 / 48, SLOW = 24, SLOW_FOR = 4;
+const slowness = { seconds: 0, offered: false };
+function offerRecording(rate) {
+  const el = document.getElementById('slow');
+  if (!el || slowness.offered) return;
+  slowness.offered = true;
+  el.querySelector('.what').textContent = `This device is drawing it at about ${Math.round(rate)} frames a second.`;
+  el.querySelector('.go').addEventListener('click', () => elsewhere(null, true));
+  el.querySelector('.no').addEventListener('click', () => el.remove());
+  el.hidden = false;
+  setTimeout(() => el.remove(), 20000);
+}
 const sizing = { step: 0, due: false, from: 0, frames: 0, late: 0, since: null, hung: false, cuts: [] };
 fetch('cuts.json').then(r => r.json()).then(c => { sizing.cuts = c; }).catch(() => {});
 function judge(now, interval, t, was) {
   const s = sizing;
-  if (!playing || full || fixed || s.step === STEPS.length - 1 || t < s.from) { s.since = null; return; }
+  const smallest = s.step === STEPS.length - 1;
+  if (!playing || full || fixed || (smallest && slowness.offered) || t < s.from) { s.since = null; return; }
   // (the step, at the first cut the film has passed since the last frame)
   if (s.due && was !== null && s.cuts.some(c => c > was && c <= t)) {
     s.step++;
@@ -262,7 +299,10 @@ function judge(now, interval, t, was) {
   if (interval > LATE) s.late++;
   if (interval > 250) s.hung = true;
   if (now - s.since >= 1000) {
-    if (!s.hung && s.late > s.frames / 4) s.due = true;
+    const rate = s.frames * 1000 / (now - s.since);
+    if (!smallest) { if (!s.hung && s.late > s.frames / 4) s.due = true; }
+    else if (!s.hung && rate < SLOW) { if (++slowness.seconds >= SLOW_FOR) offerRecording(rate); }
+    else slowness.seconds = 0;
     s.since = null;
   }
 }
@@ -346,6 +386,7 @@ const played = { frames: 0, ms: 0, last: null };
 opts.playedFps = () => (played.ms > 1000 ? played.frames * 1000 / played.ms : null);
 
 function frame(now) {
+  if (gone) return;
   let t = songTime();
   if (loop && playing && t > loop[1]) { seek(loop[0]); t = loop[0]; }
   judge(now, lastNow === null ? 0 : now - lastNow, t, lastT);

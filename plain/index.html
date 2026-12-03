@@ -25,12 +25,23 @@
   #start { position: fixed; inset: 0; display: grid; place-items: center; font: 16px ui-monospace, monospace;
            color: #cfc; cursor: pointer; background: #000; }
   /* where the film can't be drawn here: the page says so, with the film as recorded (main.js's elsewhere) */
-  #elsewhere { position: fixed; inset: 0; overflow-y: auto; background: #000; color: #cfc;
+  #elsewhere, #choice { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: #000; color: #cfc;
                font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace; }
-  #elsewhere[hidden] { display: none; }
-  #elsewhere main { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px; }
-  #elsewhere h1 { font-size: 22px; font-weight: normal; color: #efe; margin: 0 0 4px; }
-  #elsewhere .by { color: #8a8; margin: 0 0 28px; }
+  #elsewhere[hidden], #choice[hidden], #slow[hidden], #start[hidden] { display: none; }
+  #elsewhere main, #choice main { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px; }
+  #elsewhere h1, #choice h1 { font-size: 22px; font-weight: normal; color: #efe; margin: 0 0 4px; }
+  #elsewhere .by, #choice .by { color: #8a8; margin: 0 0 28px; }
+  /* the recording chosen (a phone's choice, or the frames too slow): no reason given, the way back to running it live */
+  #elsewhere .again, #elsewhere.chosen .cant, #elsewhere.chosen .how { display: none; }
+  #elsewhere.chosen .again { display: block; }
+  /* a phone's choice, before anything is compiled */
+  #choice button, #slow button { font: inherit; color: #efe; background: #000; border: 1px solid #6a6; border-radius: 4px;
+                                 padding: 10px 16px; margin: 6px 12px 6px 0; cursor: pointer; }
+  /* the offer of the recording, where even the smallest size can't keep up */
+  #slow { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: calc(100% - 28px);
+          background: rgba(0, 0, 0, 0.78); color: #cfc; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+          padding: 8px 12px; border-radius: 6px; }
+  #slow button { padding: 4px 10px; margin: 0 0 0 10px; }
   #elsewhere .why { color: #fc9; }
   #elsewhere .film { position: relative; aspect-ratio: 16 / 9; background: #111; margin: 20px 0; }
   #elsewhere iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -68,16 +79,29 @@
   <main>
     <h1>Real Time</h1>
     <p class="by">Model &amp; the Weaver</p>
-    <p>This film is drawn live by your graphics card, as you watch, through WebGPU. It can't be drawn here:
-      <span class="why"></span></p>
+    <p>This film is drawn live by your graphics card, as you watch, through WebGPU.<span class="cant"> It can't be drawn
+      here: <span class="why"></span></span></p>
+    <p class="again"><a href="?live=1">Run it live after all</a></p>
     <p>Here it is as it was recorded live, in one take, on one laptop:</p>
     <div class="film"><iframe data-src="https://www.youtube-nocookie.com/embed/4xnbwBmVZJU" title="Real Time, recorded live"
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-    <p>To see it drawn live, open this page in a browser with WebGPU: Chrome or Edge on Windows, macOS, ChromeOS or
-      Android, Safari 26 on a Mac, iPhone or iPad, or Firefox on Windows. On Linux, Chrome has WebGPU behind a switch:
-      start it with <code>--enable-unsafe-webgpu</code> <code>--enable-features=Vulkan</code>.</p>
+    <p class="how">To see it drawn live, open this page in a browser with WebGPU: Chrome or Edge on Windows, macOS, ChromeOS or
+      Android, Safari 26 on a Mac, iPhone or iPad, or Firefox on Windows. On Linux, Chrome may need starting with
+      <code>--enable-unsafe-webgpu</code> <code>--enable-features=Vulkan</code>, and on a Wayland desktop with
+      <code>--ozone-platform=x11</code> as well: Chrome's WebGPU can't show its pictures in a Wayland window yet.</p>
   </main>
 </div>
+<div id="choice" hidden>
+  <main>
+    <h1>Real Time</h1>
+    <p class="by">Model &amp; the Weaver</p>
+    <p>This film is drawn live by your graphics card, as you watch, through WebGPU. On a phone it takes a few minutes to
+      start, and then plays slowly: it was made for a laptop's graphics card.</p>
+    <p><button class="live">Run it live anyway</button><button class="film">Watch the recording</button></p>
+  </main>
+</div>
+<div id="slow" hidden><span class="what"></span><button class="go">Watch the recording</button><button class="no"
+  aria-label="Keep watching">keep watching</button></div>
 <script type="module" src="plain/main.js"></script>
 </body>
 </html>
