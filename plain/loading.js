@@ -2,10 +2,12 @@
 // prompt typed into it (a pause before "Make no mistakes."), then code scrolling by, faster and faster in a blur until
 // the song kicks in.
 //
-// The screen waits for one key or click (the viewer's gesture: browsers play sound and go full screen only after one),
-// the line under the prompt saying so, and then the session types itself at a typist's pace: the two commands, sent,
-// and the prompt, sent too, so from that one gesture on the viewer just watches. Enter or a click while it types sends
-// it sooner, typing what's left quickly. A key takes the typing over (the right key types its letter, any other the next few); with
+// The session types itself, at a typist's pace, a moment after the screen's up: the two commands, sent, and the prompt,
+// which waits there for the viewer to send it, the line under it saying how from the start (someone arriving cold sees
+// it begin, and knows what to do), and once it's typed and waiting, an invitation in the middle of the screen, pulsing,
+// so nobody sits watching a finished prompt. Enter or a click sends it (the viewer's gesture: browsers play sound and
+// go full screen only after one), typing what's left first; from then on the viewer just watches. Where the gesture
+// came before the screen was up (a phone's choice to run it live), the prompt sends itself. A key takes the typing over (the right key types its letter, any other the next few); with
 // `typist` off, the screen waits for the keys from the start, and says how only once they've been idle. The reply is
 // the start-up as it happened,
 // in Claude Code's idiom: the song and its sync track read, each shader file as Chrome compiled it, each mix of the
@@ -49,11 +51,11 @@ const TYPIST = [0.8, 0.025, 0.03, 0.35];   // the session typing itself: its sta
 const BLUR = 2.5;         // and of the run into the blur
 
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-// the line under the prompt until the viewer's key or click: how to begin, and what follows (shorter on a narrow screen)
+// the line under the prompt while the session types itself: how to send it, and what follows (shorter on a narrow screen)
 const howTo = cols => cols >= 76
-  ? [sp('  press ', C.dim), sp('any key', C.fg, { b: true }), sp(' or ', C.dim), sp('click', C.fg, { b: true }),
-     sp(' to begin: the film plays, with sound, full screen', C.dim)]
-  : [sp('  ', C.dim), sp('tap', C.fg, { b: true }), sp(' to begin: the film, with sound', C.dim)];
+  ? [sp('  press ', C.dim), sp('enter', C.fg, { b: true }), sp(' or ', C.dim), sp('click', C.fg, { b: true }),
+     sp(' to send it: the film plays, with sound, full screen', C.dim)]
+  : [sp('  ', C.dim), sp('tap', C.fg, { b: true }), sp(' or ', C.dim), sp('enter', C.fg, { b: true }), sp(': the film, with sound', C.dim)];
 const secsText = s => (s < 60 ? `${Math.floor(s)}s` : `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s`);
 // where the glint passing along the spinner's word is (a letter's index), a letter a step of the spinner's star (8 a
 // second, so the terminal isn't drawn again more often for it: while recording a redraw costs the page 5 to 12 ms)
@@ -384,21 +386,12 @@ export function createLoading({ onSend = () => {}, size = null, onDrawn = null, 
   // it's typed (or on Enter), the prompt on Enter; an Enter before one's typed (or a click) has the rest typed and sent
   // for them, the commands and the prompt
   let item = 0, typed = 0, auto = false, due = 0, sentAt = null, sentWall = null, readyAt = null, failed = false, lastKey = now();
-  // (begun: the viewer's gesture has come, here or before the screen was up, as a phone's choice to run it live)
-  begun ||= !typist;
-  let selfTyping = typist, selfDue = begun ? now() + TYPIST[0] : Infinity;
+  let selfTyping = typist, selfDue = now() + TYPIST[0];
   function now() { return performance.now() / 1000; }
-  function begin() {
-    begun = true;
-    onSend();
-    selfDue = now() + TYPIST[0];
-    lastKey = now();
-  }
   function key(e) {
     if (!up || e.key === 'Escape') return;   // (Esc still closes the player)
     e.stopImmediatePropagation();   // (the player's other keys wait for the film)
     if (sentAt !== null || auto || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!begun) { if (!failed) { e.preventDefault(); begin(); } return; }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (failed) return;
@@ -416,7 +409,6 @@ export function createLoading({ onSend = () => {}, size = null, onDrawn = null, 
   }
   function click() {
     if (sentAt !== null || auto || failed) return;
-    if (!begun) { begin(); return; }
     onSend();
     auto = true;
     due = now();
@@ -490,15 +482,15 @@ export function createLoading({ onSend = () => {}, size = null, onDrawn = null, 
       }
       if (typed >= text.length && t >= due + (isPrompt ? 0.15 : 0.3)) { enter(); due = t + 0.35; }
     }
-    // typing itself, at a typist's pace (the pause before "Make no mistakes." too), once begun: each command sent, then
-    // the prompt, a moment after it's typed, so it can be read
-    if (selfTyping && begun && !auto && sentAt === null && !failed) {
+    // typing itself, at a typist's pace (the pause before "Make no mistakes." too): each command sent, the prompt left
+    // for the viewer to send (or sent too, a moment after it's typed, where they've already chosen to run it)
+    if (selfTyping && !auto && sentAt === null && !failed) {
       const text = SCRIPT[item].text, isPrompt = item === COMMANDS.length;
       while (typed < text.length && t >= selfDue) {
         selfDue = Math.max(selfDue, t) + (isPrompt && typed === PAUSE ? 0.8 : TYPIST[1] + TYPIST[2] * Math.random());
         typed++;
       }
-      if (typed >= text.length && t >= selfDue + (isPrompt ? 0.9 : TYPIST[3])) { enter(); selfDue = t + TYPIST[3]; }
+      if ((!isPrompt || begun) && typed >= text.length && t >= selfDue + (isPrompt ? 0.9 : TYPIST[3])) { enter(); selfDue = t + TYPIST[3]; }
     }
     advance(dt, t);
 
@@ -517,7 +509,10 @@ export function createLoading({ onSend = () => {}, size = null, onDrawn = null, 
     const idle = sentAt === null && !auto && t - lastKey > 6, menu = sentAt === null && typed > 0 ? SCRIPT[item].menu : null;
     const secs = sentAt === null ? null : secsText(t - sentAt), glint = secs === null ? null : glintAt(t, word);
     // (drawn again only when something on it has changed: while recording, a frame of it costs the page 5 to 12 ms)
-    const look = JSON.stringify([begun, S, n > 1 ? travel : 0, secs === null ? 0 : spin, glint, promptLines, word, secs, idle, menu, head.length, area, cols, lh, failed,
+    // the invitation, once the prompt's typed and waiting for the viewer: its pulse, 20 steps a second
+    const inviting = typist && !begun && sentAt === null && !auto && !failed && item === COMMANDS.length && typed >= PROMPT.length;
+    const pulse = inviting ? Math.round(10 + 10 * Math.sin(t * Math.PI * 1.6)) : -1;
+    const look = JSON.stringify([pulse, S, n > 1 ? travel : 0, secs === null ? 0 : spin, glint, promptLines, word, secs, idle, menu, head.length, area, cols, lh, failed,
       g.canvas.width, g.canvas.height]);
     if (look === shownLook) return;
     shownLook = look;
@@ -539,8 +534,35 @@ export function createLoading({ onSend = () => {}, size = null, onDrawn = null, 
 
     T.prompt(T.promptTop(promptLines.length, sentAt !== null) * lh, {
       spinner: sentAt === null ? null : { word, secs, f: spin, glint }, menu, text: promptLines,
-      under: !begun ? howTo(cols) : [sp(idle ? '  type your prompt, then enter to send' : '  ? for shortcuts', C.dim)] });
+      under: sentAt === null && typist ? howTo(cols) : [sp(idle ? '  type your prompt, then enter to send' : '  ? for shortcuts', C.dim)] });
+    if (inviting) invite(pulse / 20, cols);
     pp.show(ms);
+  }
+  // in the middle of the conversation, large, in the welcome's green: what to press, and what follows
+  function invite(k, cols) {
+    const W = g.canvas.width, H = g.canvas.height, fs = Math.round(T.fs * (cols >= 76 ? 2.2 : 1.6));
+    const text = cols >= 76 ? 'press enter or click to play' : 'tap to play', sub = 'the film, with sound';
+    g.save();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `600 ${fs}px "Fira Code", ui-monospace, monospace`;
+    const w = g.measureText(text).width + fs * 2.2, h = fs * 3.4, x = (W - w) / 2, y = H * 0.42 - h / 2;
+    g.fillStyle = C.bg;
+    g.fillRect(x, y, w, h);
+    g.globalAlpha = 0.45 + 0.55 * k;
+    g.strokeStyle = C.ok;
+    g.lineWidth = Math.max(1, fs / 12);
+    g.strokeRect(x, y, w, h);
+    g.fillStyle = C.ok;
+    g.shadowColor = C.ok;
+    g.shadowBlur = fs * 0.6 * k;
+    g.fillText(text, W / 2, y + h * 0.42);
+    g.shadowBlur = 0;
+    g.globalAlpha = 1;
+    g.font = `${Math.round(fs * 0.5)}px "Fira Code", ui-monospace, monospace`;
+    g.fillStyle = C.dim;
+    g.fillText(sub, W / 2, y + h * 0.76);
+    g.restore();
   }
   requestAnimationFrame(draw);
   return api;
